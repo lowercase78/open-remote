@@ -1,0 +1,26 @@
+OpenRemote
+Copyright (c) 2026 pepedd864
+https://github.com/pepedd864/open-remote
+
+The original portions of OpenRemote are licensed under the GNU General
+Public License, version 3 only (GPL-3.0-only), without warranty. See LICENSE.
+This includes original project files that cannot carry a source header.
+Third-party materials retain their own terms. See THIRD_PARTY.md.
+Copies already received under earlier licenses retain those terms.
+
+Additional term under GPLv3 section 7(b)
+Preserve the following author attribution in the original material to
+which it applies or in the Appropriate Legal Notices displayed by works
+containing that material:
+
+    OpenRemote
+    Copyright (c) 2026 pepedd864
+
+No particular logo, slogan, splash screen or persistent banner is required.
+
+Corresponding Source
+When distributing binaries, provide the complete Corresponding Source
+for the actual build under GPLv3 section 6, including applicable build
+and installation scripts. For downloads under section 6(d), give clear
+directions next to the binaries to obtain that source at no further charge.
+An upstream repository link alone cannot identify downstream modifications.

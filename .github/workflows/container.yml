@@ -1,0 +1,86 @@
+name: OpenRemote container
+on:
+  push:
+    branches: [main]
+    paths: ['Dockerfile', '*.sh', '.github/workflows/container.yml', 'LICENSE', 'NOTICE']
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: publish-open-remote
+  cancel-in-progress: false
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.resolve.outputs.tag }}
+      sha: ${{ steps.resolve.outputs.sha }}
+    steps:
+      - name: Resolve newest stable upstream tag
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          tag=$(git ls-remote --refs --tags https://github.com/pepedd864/open-remote.git |
+            cut -d/ -f3- | grep -Ex 'v[0-9]+\.[0-9]+\.[0-9]+' | sort -V | tail -1)
+          sha=$(gh api "repos/pepedd864/open-remote/commits/$tag" --jq .sha)
+          [[ $sha =~ ^[0-9a-f]{40}$ ]]
+          echo "$tag at $sha"
+          if [[ $GITHUB_EVENT_NAME == schedule ]]; then
+            previous=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=10" --jq '.[].body')
+            if grep -Fq "Published upstream $sha" <<< "$previous"; then
+              echo "Already published $tag" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: check
+    if: needs.check.outputs.tag != '' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: write
+      packages: write
+    env:
+      TAG: ${{ needs.check.outputs.tag }}
+      SHA: ${{ needs.check.outputs.sha }}
+      IMAGE: ghcr.io/${{ github.repository }}
+      BUILD: ${{ needs.check.outputs.tag }}-build.${{ github.run_number }}.${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: pepedd864/open-remote
+          ref: ${{ needs.check.outputs.sha }}
+          path: upstream
+          persist-credentials: false
+      - name: Check license, attribution and version
+        run: |
+          cmp LICENSE upstream/LICENSE
+          cmp NOTICE upstream/NOTICE
+          test "$(awk '/^version:/{split($2,v,"+");print "v"v[1]}' upstream/apps/openremote/pubspec.yaml)" = "$TAG"
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: upstream/go.mod
+          cache: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
+      - name: Compile, test both images and package source
+        run: bash build.sh
+      - name: Publish source, images and deployment files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash publish.sh
