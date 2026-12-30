@@ -4,7 +4,16 @@
 
 Unofficial builds of [pepedd864/open-remote](https://github.com/pepedd864/open-remote) for **Linux AMD64 and ARM64**. The same image runs the signaling server (`signal`) and TURN/STUN relay (`relay`) as separate services. The optional Flutter web client is a separate build.
 
-## Download without a registry login
+## Pull from GitHub Container Registry
+
+The [public package](https://github.com/users/lowercase78/packages/container/package/open-remote) supports anonymous pulls. Docker automatically selects the platform. Use the build tag in the release for a specific build, or use `latest` for the most recent successful build. Version tags such as `v0.5.1` and `0.5.1` track rebuilds of that version.
+
+~~~sh
+docker pull ghcr.io/lowercase78/open-remote:latest
+docker run --rm ghcr.io/lowercase78/open-remote:latest version
+~~~
+
+## Load from release archives instead
 
 On a Linux host with Docker and Compose, download the image for your CPU and the matching Compose files into an empty directory. The commands verify both archives before loading the image and tag it locally for Compose.
 
@@ -29,17 +38,6 @@ docker load -i "$archive"
 docker tag "$image-$arch" "$image"
 docker run --rm "$image" version
 ~~~
-
-## Pull from GitHub Container Registry
-
-With registry access, Docker automatically selects the platform. Use the build tag in the release for a specific build, or use `latest` for the most recent successful build. Version tags such as `v0.5.1` and `0.5.1` track rebuilds of that version.
-
-~~~sh
-docker pull ghcr.io/lowercase78/open-remote:latest
-docker run --rm ghcr.io/lowercase78/open-remote:latest version
-~~~
-
-For a private package, first sign in to GHCR using an account with package read access. The public release archives above work without signing in.
 
 ## Deploy with HTTPS
 
