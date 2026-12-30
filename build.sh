@@ -45,10 +45,11 @@ for arch in amd64 arm64; do
   docker run --rm --platform "linux/$arch" "$ref" version | grep -F "open-remote ${TAG#v} (${SHA:0:12}, linux/$arch)"
   docker run --rm --platform "linux/$arch" "$ref" licenses > "$RUNNER_TEMP/licenses-$arch"
   grep -Fq 'GNU GENERAL PUBLIC LICENSE' "$RUNNER_TEMP/licenses-$arch"
-  cid=$(docker run -d --platform "linux/$arch" -p 127.0.0.1:18080:8080 "$ref" signal \
-    -listen=:8080 -account-dir=/var/lib/open-remote/accounts -check-updates=false)
+  # Use the upstream localhost test mode without exposing a broker or supplying production keys.
+  cid=$(docker run -d --platform "linux/$arch" --network host "$ref" signal \
+    -listen=127.0.0.1:18080 -account-dir=/var/lib/open-remote/accounts -check-updates=false)
   trap 'docker logs "$cid"; docker rm -f "$cid"' EXIT
-  curl -fsS --retry 12 --retry-connrefused --retry-delay 1 --max-time 4 http://127.0.0.1:18080/healthz | grep -Fx ok
+  curl -fsS --retry 12 --retry-all-errors --retry-delay 1 --max-time 4 http://127.0.0.1:18080/healthz | grep -Fx ok
   docker rm -f "$cid"
   trap - EXIT
   docker save "$ref" | gzip -1 > "dist/open-remote-linux-$arch.tar.gz"
